@@ -7,15 +7,13 @@ from script.exceptions import ExtractError
 import time
 import pandas as pd
 import os
-class Bronze:
+from .file import File
+class Bronze(File):
 
     def __init__(self)->None:
 
         self.URL = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"
-        self.BASE_DIR = Path(__file__).resolve().parent.parent.parent / "data"
-        self.BASE_DIR.mkdir(exist_ok=True)
-        self.storage_path = self.BASE_DIR / "storage"
-        self.storage_path.mkdir(exist_ok=True)
+        super().__init__()
 
     #Faz a requisição
     def _request_(self) -> None:
@@ -43,11 +41,7 @@ class Bronze:
             break
 
     #Salva o json
-    def _save_json_(self) -> None:
-
-        path = self.storage_path / "raw.json"
-
-        logger.info("Saving raw...")
+    def _save_df_(self) -> None:
 
         self.df = pd.DataFrame(self.response, columns=[
             "open_time",
@@ -64,40 +58,21 @@ class Bronze:
             "ignore",
         ])
 
-        self.df.to_json(path, index=False)
+        self.save(layer="bronze", df=self.df)
 
-        logger.success("Raw saved")
-
-    #Le o df 
-    def _read_json_(self) -> None:
-
-        path = self.storage_path / "raw.json"
-
-        if os.path.exists(path):
-
-            logger.info("Reading raw...")
-
-            self.df = pd.read_json(path)
-
-            logger.info("Readed successfully")
-
-        else:
-
-            self.df = None 
-            logger.warning("Not exists raw")
-
+   
 
 
    
     #Faz a requisição, salva o json e faz virar df
     def get_external(self) -> pd.DataFrame:
 
-        self._read_json_()
+        self.df = self.read(layer="bronze")
 
         if self.df is None:
 
             self._request_()
-            self._save_json_()
+            self._save_df_()
             
 
         return self.df
