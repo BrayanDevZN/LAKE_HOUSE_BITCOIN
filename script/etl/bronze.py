@@ -7,7 +7,7 @@ from script.exceptions import ExtractError
 import time
 import pandas as pd
 import os
-class Extract:
+class Bronze:
 
     def __init__(self)->None:
 

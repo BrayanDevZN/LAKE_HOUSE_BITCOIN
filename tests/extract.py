@@ -1,5 +1,5 @@
-from script.etl.extract import Extract
+from script.etl.bronze import Bronze
 
-instance = Extract()
+instance = Bronze()
 df = instance.get_external()
 print(df)
