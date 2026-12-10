@@ -1,6 +1,6 @@
 
 #Cria o variavel pra chamar os logs
-from scr.LOGS import global_logs
+from src.logs import global_logs
 import logging
 
 logger = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ class engine:
             "Lake_house",
             broker=self.__broker,
             backend=self.__backend,
-            include=["SERVICE.task"]
+            include=["src.service.task"]
         )
 
         logger.info(f"Celery broker configured: {'yes' if self.__broker else 'no'}.")

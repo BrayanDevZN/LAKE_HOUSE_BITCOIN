@@ -1,7 +1,7 @@
 
 #Pega a configuração de logs
 import logging
-from scr.LOGS import global_logs
+from src.logs import global_logs
 
 logger = logging.getLogger(__name__)
 

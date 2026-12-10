@@ -1,7 +1,7 @@
-from scr.INFRA.CORE.setting import Settings
+from src.infra.core.setting import Settings
 
 #Pega a url nas variaveis de ambiente, depois faz a requisição pra ela
-from scr.INFRA.CONNECT.request import Request
+from src.infra.connect.request import Request
 
 class RequestData:
     def __init__(self)->None:
@@ -13,7 +13,7 @@ class RequestData:
     
     
 #Pega a url do Redis no env e faz conexão com Celery
-from scr.INFRA.CONNECT.connect import engine
+from src.infra.connect.connect import engine
 from celery import Celery
 
 class Engine:

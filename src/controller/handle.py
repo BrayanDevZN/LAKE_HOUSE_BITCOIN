@@ -1,6 +1,6 @@
 
 
-from scr.SERVICE.manager import Query
+from src.service.manager import Query
 from typing import Literal
 class Handle:
     

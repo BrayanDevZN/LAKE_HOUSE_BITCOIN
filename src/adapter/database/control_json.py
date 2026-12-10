@@ -1,5 +1,5 @@
 #Pega os logs
-from scr.LOGS import global_logs
+from src.logs import global_logs
 import logging
 
 logger = logging.getLogger(__name__)
@@ -14,7 +14,7 @@ class ControlJson:
         try:
             logger.info("Saving API response data to the raw layer...")
             
-            with open(f"ADAPTER/STORAGE/RAW/data", "w", encoding="utf-8") as f:
+            with open(f"adapter/storage/raw/data", "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=4)
             
             logger.info("Raw-layer data saved successfully.")
@@ -30,7 +30,7 @@ class ControlJson:
         try:
             logger.info("Reading data from the raw layer...")
             
-            with open("ADAPTER/STORAGE/RAW/data", "r") as f:
+            with open("adapter/storage/raw/data", "r") as f:
                 data = json.load(f)
                 
             logger.info("Raw-layer file read successfully.")

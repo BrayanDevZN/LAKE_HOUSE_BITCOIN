@@ -1,4 +1,4 @@
-from scr.CONTROLLER.router import Router
+from src.controller.router import Router
 from fastapi import FastAPI
 
 app = FastAPI()

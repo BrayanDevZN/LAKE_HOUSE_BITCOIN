@@ -13,7 +13,7 @@ services:
   worker:
     image: api_lakehouse
     container_name: lake_worker
-    command: python -m celery -A INFRA.manager:app worker --pool=solo --loglevel=info
+    command: python -m celery -A src.infra.manager:app worker --pool=solo --loglevel=info
     environment:
       BROKER: redis://redis:6379/0
       BACKEND: redis://redis:6379/1

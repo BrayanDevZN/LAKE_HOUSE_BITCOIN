@@ -1,19 +1,19 @@
 #Pega os logs
-from scr.LOGS import global_logs
+from src.logs import global_logs
 import logging
 
 logger = logging.getLogger(__name__)
 
 #Serve pra orquestrar todo o pipeline e chamar as camadas anteriores
-from scr.INFRA.manager import RequestData, app
-from scr.ADAPTER.DATABASE.manager import Layer
-from scr.SCHEMA.transform import Transform
+from src.infra.manager import RequestData, app
+from src.adapter.database.manager import Layer
+from src.schema.transform import Transform
 from typing import Literal
 from celery.result import AsyncResult
 import polars as pl
-from scr.SERVICE.pipeline import Pipeline
+from src.service.pipeline import Pipeline
 from typing import Literal
-from scr.SERVICE.task import Save
+from src.service.task import Save
 class Query:
     def __init__(self,  filter:Literal["year", "month", "day"]= None, field:str = None)->None:
         

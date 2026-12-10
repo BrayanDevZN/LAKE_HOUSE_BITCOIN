@@ -1,9 +1,9 @@
-from scr.INFRA.manager import app, RequestData
+from src.infra.manager import app, RequestData
 import polars as pl
 
 from typing import Literal
-from scr.SERVICE.pipeline import Pipeline
-from scr.ADAPTER.DATABASE.manager import Layer
+from src.service.pipeline import Pipeline
+from src.adapter.database.manager import Layer
 
 #Essa task serve pra salvar os dados, ela le os dados apartir da camada que ele esta, e vai salvando nas camadas posteriores
 @app.task(bind=True, max_retries=3)

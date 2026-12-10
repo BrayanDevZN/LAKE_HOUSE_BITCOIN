@@ -66,12 +66,12 @@ Nenhum endereço da fonte externa é exposto pela API ou por este documento. A i
 
 | Componente | Responsabilidade |
 |---|---|
-| `scr/CONTROLLER` | Inicializa o FastAPI, define as rotas e encaminha requisições. |
-| `scr/SERVICE` | Decide qual camada ler, executa o pipeline e inicia tarefas Celery. |
-| `scr/SCHEMA` | Reúne operações reutilizáveis sobre `LazyFrame`. |
-| `scr/INFRA` | Carrega configurações e integra a aplicação com a fonte externa e o Redis. |
-| `scr/ADAPTER` | Controla leitura, escrita e particionamento de JSON e Parquet. |
-| `scr/LOGS` | Configura a saída de logs no terminal e em arquivo. |
+| `src/controller` | Inicializa o FastAPI, define as rotas e encaminha requisições. |
+| `src/service` | Decide qual camada ler, executa o pipeline e inicia tarefas Celery. |
+| `src/schema` | Reúne operações reutilizáveis sobre `LazyFrame`. |
+| `src/infra` | Carrega configurações e integra a aplicação com a fonte externa e o Redis. |
+| `src/adapter` | Controla leitura, escrita e particionamento de JSON e Parquet. |
+| `src/logs` | Configura a saída de logs no terminal e em arquivo. |
 
 ## Fluxo de uma consulta
 
@@ -88,20 +88,20 @@ Nenhum endereço da fonte externa é exposto pela API ou por este documento. A i
 
 ```text
 LAKE HOUSE/
-├── scr/
-│   ├── ADAPTER/
-│   │   ├── DATABASE/
-│   │   └── STORAGE/
-│   │       ├── RAW/
-│   │       ├── CLEANED/
-│   │       └── PROCESSED/
-│   ├── CONTROLLER/
-│   ├── INFRA/
-│   │   ├── CONNECT/
-│   │   └── CORE/
-│   ├── LOGS/
-│   ├── SCHEMA/
-│   └── SERVICE/
+├── src/
+│   ├── adapter/
+│   │   ├── database/
+│   │   └── storage/
+│   │       ├── raw/
+│   │       ├── cleaned/
+│   │       └── processed/
+│   ├── controller/
+│   ├── infra/
+│   │   ├── connect/
+│   │   └── core/
+│   ├── logs/
+│   ├── schema/
+│   └── service/
 ├── docker-compose.yaml
 ├── dockerfile
 ├── requirements.txt
@@ -144,7 +144,7 @@ A aplicação utiliza três variáveis:
 | `BACKEND` | Conexão usada para os resultados do Celery. |
 | `URL` | Fonte externa privada dos dados históricos. |
 
-Configure essas variáveis em `scr/INFRA/CORE/.env` ou diretamente no ambiente. O README não inclui valores ou endereços reais.
+Configure essas variáveis em `src/infra/core/.env` ou diretamente no ambiente. O README não inclui valores ou endereços reais.
 
 ```env
 BROKER=<celery-broker>
@@ -217,13 +217,13 @@ pip install -r requirements.txt
 Com o Redis iniciado, abra um terminal para o worker:
 
 ```bash
-python -m celery -A scr.INFRA.manager:app worker --pool=solo --loglevel=info
+python -m celery -A src.infra.manager:app worker --pool=solo --loglevel=info
 ```
 
 Abra outro terminal para a API:
 
 ```bash
-python -m uvicorn scr.CONTROLLER.main:app --host 0.0.0.0 --port 8000 --reload
+python -m uvicorn src.controller.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ## Rotas
@@ -293,13 +293,13 @@ GET /bitcoin/status?id={task_id}
 Os logs são exibidos em inglês no terminal e gravados em:
 
 ```text
-LOGS/app.log
+src/logs/app.log
 ```
 
 Exemplo:
 
 ```text
-2026-07-04 12:00:00 | INFO | scr.SERVICE.pipeline | Running the cleaned-layer transformation pipeline...
+2026-07-04 12:00:00 | INFO | src.service.pipeline | Running the cleaned-layer transformation pipeline...
 ```
 
 As mensagens de integração não exibem a fonte externa, o endereço do broker ou o endereço do backend.

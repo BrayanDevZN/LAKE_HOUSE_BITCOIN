@@ -1,5 +1,5 @@
 #Cria o variavel pra chamar os logs
-from scr.LOGS import global_logs
+from src.logs import global_logs
 import logging
 
 logger = logging.getLogger(__name__)

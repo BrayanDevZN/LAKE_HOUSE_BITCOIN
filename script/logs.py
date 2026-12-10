@@ -1,9 +1,8 @@
-
-#Cria o arquivo onde salva os logs caso não exista
 import os
+from pathlib import Path
 
-os.makedirs("LOGS", exist_ok=True)
-
+BASE_DIR = Path(__file__).resolve().parent.parent / "data"
+BASE_DIR.mkdir(exist_ok=True)
 #Faz a configuração global de logs
 import logging
 
@@ -13,10 +12,10 @@ logging.basicConfig(
     handlers=[ 
         logging.StreamHandler(),
          logging.FileHandler(
-            "scr/LOGS/app.log",
+            BASE_DIR / "app.log",
             encoding="utf-8"
         )     
     ]
 )
 
-#
+logger =logging.getLogger(__file__)

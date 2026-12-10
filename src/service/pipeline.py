@@ -1,11 +1,11 @@
 #Pega os logs
-from scr.LOGS import global_logs
+from src.logs import global_logs
 import logging
 
 logger = logging.getLogger(__name__)
 
 #Define quais passos o pipeline vai seguir 
-from scr.SCHEMA.transform import  Transform
+from src.schema.transform import  Transform
 from typing import Literal
 import polars as pl
 

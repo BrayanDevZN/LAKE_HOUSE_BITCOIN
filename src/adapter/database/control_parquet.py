@@ -1,10 +1,10 @@
 #Pega os logs
-from scr.LOGS import global_logs
+from src.logs import global_logs
 import logging
 
 logger = logging.getLogger(__name__)
 
-#Salva os arquivos em parquet em ADAPTER/STORAGE/CLEANED ou ADAPTER/STORAGE/PROCESSED ou le
+#Salva os arquivos em parquet em adapter/storage/cleaned ou adapter/storage/processed ou le
 import polars as pl
 class ControlParquet:
     def __init__(self, layer:str)->None:

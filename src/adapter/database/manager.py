@@ -1,8 +1,8 @@
 
 #Controla as camadas
 
-from scr.ADAPTER.DATABASE.control_json import ControlJson
-from scr.ADAPTER.DATABASE.control_parquet import ControlParquet
+from src.adapter.database.control_json import ControlJson
+from src.adapter.database.control_parquet import ControlParquet
 from typing import Literal
 
 #Controla as camadas
@@ -19,10 +19,10 @@ class Layer:
             
             
         elif self.layer == "processed":
-            instance = ControlParquet(layer="ADAPTER/STORAGE/PROCESSED")
+            instance = ControlParquet(layer="adapter/storage/processed")
             
         else: 
-            instance = ControlParquet(layer="ADAPTER/STORAGE/CLEANED")
+            instance = ControlParquet(layer="adapter/storage/cleaned")
             
         return instance
     
