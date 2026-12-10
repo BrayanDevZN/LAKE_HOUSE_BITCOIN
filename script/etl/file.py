@@ -7,13 +7,15 @@ from typing import Literal
 class File:
     def __init__(self)->None:
 
-        self.BASE_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "storage"
+        self.BASE_DIR = Path(__file__).resolve().parent.parent.parent / "data" 
         self.BASE_DIR.mkdir(exist_ok=True, parents=True)
+        self.path = self.BASE_DIR / "storage"
+        self.path.mkdir(exist_ok=True)
 
 
     def save(self, layer:Literal["bronze", "silver", "gold"], df:pd.DataFrame) -> None:
 
-        path = self.BASE_DIR / (layer + ".parquet" if layer != "bronze" else layer + ".json")
+        path = self.path / (layer + ".parquet" if layer != "bronze" else layer + ".json")
 
         logger.info(f"Saving df in {layer}...")
 
@@ -32,7 +34,7 @@ class File:
 
         logger.info(f"Reading leayer {layer}...")
 
-        path = self.BASE_DIR / (layer + ".parquet" if layer != "bronze" else layer +  ".json")
+        path = self.path / (layer + ".parquet" if layer != "bronze" else layer +  ".json")
 
         if not os.path.exists(path):
 

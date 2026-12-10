@@ -59,11 +59,7 @@ class Silver(Bronze):
         self.df = self.df.dropna()
         logger.info("Droped null lines")
 
-    #Rankeia do maior pro menor 
-    def _sorted_(self) -> None:
 
-        self.df = self.df.sort_values("close", ascending=True)
-        logger.info("Sorted by collumn close")
 
     #Executa camada siver
     def get_cleaned(self) -> pd.DataFrame:
@@ -77,7 +73,6 @@ class Silver(Bronze):
             self._collumns_()
             self._convert_to_float_()
             self._nan_clean_()
-            self._sorted_()
             self._round_()
             self.save(df=self.df, layer="silver")
 

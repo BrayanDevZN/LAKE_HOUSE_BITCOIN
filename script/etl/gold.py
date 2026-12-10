@@ -13,8 +13,12 @@ class Gold(Silver):
     def _shift_(self) -> None:
 
         self.df["before_close"] = self.df["close"].shift(1)
-        self.df["before_close"] = self.df["before_close"].fillna(0)
-        logger.info("Created collumn before_close")
+   
+        self.df["target"] = self.df["close"].shift(-1)
+
+        self.df = self.df.dropna()
+       
+        logger.info("Created collumns before_close and target")
 
 
     
