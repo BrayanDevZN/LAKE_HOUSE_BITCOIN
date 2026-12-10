@@ -49,9 +49,22 @@ class Extract:
 
         logger.info("Saving raw...")
 
-        with open(path, "w", encoding="utf-8") as file:
+        self.df = pd.DataFrame(self.response, columns=[
+            "open_time",
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume",
+            "close_time",
+            "quote_asset_volume",
+            "number_of_trades",
+            "taker_buy_base_volume",
+            "taker_buy_quote_volume",
+            "ignore",
+        ])
 
-            json.dump(self.response, file, ensure_ascii=False, indent=4)
+        self.df.to_json(path, index=False)
 
         logger.success("Raw saved")
 
@@ -85,7 +98,7 @@ class Extract:
 
             self._request_()
             self._save_json_()
-            self.df = pd.DataFrame(self.response)
+            
 
         return self.df
 
