@@ -14,6 +14,7 @@ class Bronze(File):
 
         self.URL = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"
         super().__init__()
+        self.concat = False
 
     #Faz a requisição
     def _request_(self) -> None:
@@ -40,10 +41,9 @@ class Bronze(File):
             self.response = response.json()
             break
 
-    #Salva o json
-    def _save_df_(self) -> None:
+    def _format_df(self, data:list) -> pd.DataFrame: 
 
-        self.df = pd.DataFrame(self.response, columns=[
+        return pd.DataFrame(data, columns=[
             "open_time",
             "open",
             "high",
@@ -58,6 +58,11 @@ class Bronze(File):
             "ignore",
         ])
 
+    #Salva o json
+    def _save_df_(self) -> None:
+
+        self.df = self._format_df(data=self.response)
+
         self.save(layer="bronze", df=self.df)
 
    
@@ -67,7 +72,8 @@ class Bronze(File):
     #Faz a requisição, salva o json e faz virar df
     def get_external(self) -> pd.DataFrame:
 
-        self.df = self.read(layer="bronze")
+        
+        self.df = self.read(layer="bronze") 
 
         if self.df is None:
 
@@ -76,6 +82,37 @@ class Bronze(File):
             
 
         return self.df
+
+
+    #Faz a requisição juntando o df
+    def get_concat(self) -> pd.DataFrame:
+
+        self.df = self.read(layer="bronze")
+
+        self._request_()
+
+        if self.df is not None:
+
+            new_df = self._format_df(data=self.response)
+
+            self.df = pd.concat([self.df, new_df], ignore_index=True).drop_duplicates()
+
+            logger.info("Concat datasets!")
+
+
+        self._save_df_()
+
+        return self.df
+
+
+
+        
+
+        
+
+
+
+    
 
         
 

@@ -68,10 +68,12 @@ class Silver(Bronze):
     #Executa camada siver
     def get_cleaned(self) -> pd.DataFrame:
 
-        self.df = self.read(layer="silver")
+
+
+        self.df = self.read(layer="silver") if  not self.concat else None
 
         if self.df is None:
-            self.get_external()
+            self.get_external() if not self.concat else self.get_concat()
             self._collumns_()
             self._convert_to_float_()
             self._nan_clean_()
