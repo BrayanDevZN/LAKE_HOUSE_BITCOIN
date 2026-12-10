@@ -47,11 +47,14 @@ class TrainModel(Test):
 
         path = self.path_model / "config.json"
 
+        self.x_train = self.x_train.drop(columns=["predict"])
+
         data = {
             "threshold": self.threshold,
             "range": self.range,
             "retry": self._retry,
-            "acerts": self.acerts
+            "acerts": self.acerts,
+            "features": list(self.x_train.columns)
         }
 
         with open(path, "w", encoding="utf-8") as file:
