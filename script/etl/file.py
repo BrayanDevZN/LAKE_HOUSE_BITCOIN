@@ -13,7 +13,7 @@ class File:
 
     def save(self, layer:Literal["bronze", "silver", "gold"], df:pd.DataFrame) -> None:
 
-        path = self.BASE_DIR / (layer + ".parquet" if layer != "bronze" else ".json")
+        path = self.BASE_DIR / (layer + ".parquet" if layer != "bronze" else layer + ".json")
 
         logger.info(f"Saving df in {layer}...")
 
