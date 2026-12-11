@@ -1,0 +1,62 @@
+name: app
+
+on:
+    push:
+        branches:
+            - main
+            - develop
+    pull_request:
+        branches:
+            - main
+            - develop
+
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        services:
+            redis:
+                image: redis
+                ports:
+                    - 6379:6379
+
+        steps:
+
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-python@v4
+              with:
+                  python-version: 3.11
+
+           
+            - name: Install dependencies
+              run: pip install -r requirements.txt
+
+          
+
+            - name: run tests
+              run: |
+               python -m tests.bronze
+               python -m tests.silver
+               python -m tests.gold
+               python -m tests.manage_data
+               python -m tests.manage_data_silver
+               python -m tests.redis
+
+
+
+            - name: Create .env
+              run: |
+                  printf 'API_KEY=teste\nREDIS_HOST=redis\n' > .env
+
+            - name: run docker
+              run: |
+                docker-compose up -d
+                sleep 10
+
+            - name: test api
+              run: python -m tests.api
+
+        
+

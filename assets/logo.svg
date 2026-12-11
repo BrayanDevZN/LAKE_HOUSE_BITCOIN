@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="260" viewBox="0 0 920 260" role="img" aria-labelledby="t d">
+  <title id="t">Lake House Bitcoin</title>
+  <desc id="d">Casa sobre o lago com moeda de Bitcoin e três camadas de água: bronze, prata e ouro.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="1" stop-color="#14213D"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB347"/>
+      <stop offset="1" stop-color="#F7931A"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D6EE"/>
+    </linearGradient>
+    <clipPath id="icon-clip"><rect x="30" y="30" width="200" height="200" rx="44"/></clipPath>
+  </defs>
+
+  <rect width="920" height="260" rx="32" fill="url(#bg)"/>
+
+  <!-- Ícone -->
+  <g clip-path="url(#icon-clip)">
+    <rect x="30" y="30" width="200" height="200" fill="#0F1A33"/>
+    <circle cx="130" cy="118" r="78" fill="#F7931A" opacity="0.08"/>
+
+    <!-- Casa -->
+    <path d="M62 128 L130 66 L198 128" fill="none" stroke="#E8EEFA" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M78 120 V162 H182 V120" fill="none" stroke="#E8EEFA" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="168" y="76" width="12" height="28" rx="3" fill="#E8EEFA"/>
+
+    <!-- Moeda Bitcoin -->
+    <circle cx="130" cy="130" r="25" fill="url(#coin)"/>
+    <circle cx="130" cy="130" r="25" fill="none" stroke="#FFD08A" stroke-opacity="0.6" stroke-width="2"/>
+    <g fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M122 117 H131 a6.5 6.5 0 0 1 0 13 H122 Z"/>
+      <path d="M122 130 H133 a7 7 0 0 1 0 14 H122 Z"/>
+      <path d="M126 111 V117 M134 111 V117 M126 144 V150 M134 144 V150"/>
+    </g>
+
+    <!-- Lago em três camadas: bronze, prata, ouro -->
+    <path d="M30 170 q17.5 -11 35 0 t35 0 t35 0 t35 0 t35 0 t35 0 V186 H30 Z" fill="#CD7F32"/>
+    <path d="M30 188 q17.5 -11 35 0 t35 0 t35 0 t35 0 t35 0 t35 0 V204 H30 Z" fill="#C3CCDA"/>
+    <path d="M30 206 q17.5 -11 35 0 t35 0 t35 0 t35 0 t35 0 t35 0 V230 H30 Z" fill="#F5B82E"/>
+  </g>
+  <rect x="30" y="30" width="200" height="200" rx="44" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>
+
+  <!-- Texto -->
+  <text x="268" y="128" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5" fill="url(#word)">Lake House</text>
+  <text x="268" y="190" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5" fill="#F7931A">Bitcoin</text>
+
+  <!-- Camadas -->
+  <g transform="translate(560 160)" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="3">
+    <rect x="0" y="0" width="10" height="10" rx="2" fill="#CD7F32"/>
+    <text x="20" y="10" fill="#9FB0CC">BRONZE</text>
+    <rect x="108" y="0" width="10" height="10" rx="2" fill="#C3CCDA"/>
+    <text x="128" y="10" fill="#9FB0CC">SILVER</text>
+    <rect x="210" y="0" width="10" height="10" rx="2" fill="#F5B82E"/>
+    <text x="230" y="10" fill="#9FB0CC">GOLD</text>
+  </g>
+</svg>
