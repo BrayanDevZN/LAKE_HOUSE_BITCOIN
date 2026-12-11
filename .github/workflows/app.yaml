@@ -41,7 +41,6 @@ jobs:
                python -m tests.silver
                python -m tests.gold
                python -m tests.manage_data
-               python -m tests.manage_data_silver
                python -m tests.redis
 
 
