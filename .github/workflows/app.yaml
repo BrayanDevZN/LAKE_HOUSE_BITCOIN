@@ -49,6 +49,9 @@ jobs:
               run: |
                   printf 'API_KEY=teste\nREDIS_HOST=redis\n' > .env
 
+            - name: Stop service redis
+              run: docker rm -f $(docker ps -q --filter "ancestor=redis")
+
             - name: run docker
               run: |
                 docker compose up -d --build
