@@ -74,6 +74,3 @@ class TrainModel(Test):
 
         logger.success("Model saved successfully")
 
-
-instance = TrainModel()
-
