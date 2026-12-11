@@ -1,2 +1,7 @@
 __pycache__
 .env
+.venv/
+src/
+celerybeat-schedule
+celerybeat-schedule-shm
+celerybeat-schedule-wal

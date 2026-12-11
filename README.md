@@ -1,331 +1,262 @@
-# Bitcoin Lakehouse API
+<p align="center">
+  <img src="assets/logo.svg" alt="Lake House Bitcoin" width="720">
+</p>
 
 <p align="center">
-  Pipeline de dados para coleta, transformação, armazenamento e consulta do histórico de mercado do Bitcoin.
+  Pipeline de dados em camadas (bronze, silver e gold) que coleta o histórico diário do Bitcoin, treina um modelo de regressão e serve as previsões por uma API FastAPI protegida.
 </p>
 
 <p align="center">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.128-009688?logo=fastapi&logoColor=white">
-  <img alt="Polars" src="https://img.shields.io/badge/Polars-1.41-CD792C?logo=polars&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.143-009688?logo=fastapi&logoColor=white">
+  <img alt="Uvicorn" src="https://img.shields.io/badge/Uvicorn-0.54-2094F3">
+  <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-2.14-E92063?logo=pydantic&logoColor=white">
   <img alt="Celery" src="https://img.shields.io/badge/Celery-5.6-37814A?logo=celery&logoColor=white">
-  <img alt="Redis" src="https://img.shields.io/badge/Redis-8.0-DC382D?logo=redis&logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white">
-  <img alt="Apache Parquet" src="https://img.shields.io/badge/Apache_Parquet-23.0-50ABF1?logo=apache&logoColor=white">
+  <img alt="Redis" src="https://img.shields.io/badge/Redis-8.1-DC382D?logo=redis&logoColor=white">
+  <img alt="Pandas" src="https://img.shields.io/badge/Pandas-3.0-150458?logo=pandas&logoColor=white">
+  <img alt="Apache Arrow" src="https://img.shields.io/badge/PyArrow-23.0-3EC6B0?logo=apachearrow&logoColor=white">
+  <img alt="Apache Parquet" src="https://img.shields.io/badge/Apache_Parquet-storage-50ABF1?logo=apache&logoColor=white">
+  <img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-1.8-F7931A?logo=scikitlearn&logoColor=white">
+  <img alt="Joblib" src="https://img.shields.io/badge/Joblib-1.5-6A737D">
+  <img alt="Requests" src="https://img.shields.io/badge/Requests-2.34-3776AB">
+  <img alt="Binance API" src="https://img.shields.io/badge/Binance_API-klines-F0B90B?logo=binance&logoColor=black">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&logoColor=white">
 </p>
+
+---
 
 ## Sobre o projeto
 
-O **Bitcoin Lakehouse API** é uma aplicação de engenharia de dados que coleta dados históricos de mercado, aplica transformações com Polars e disponibiliza os resultados por meio de uma API FastAPI.
+O **Lake House Bitcoin** coleta candles diários do par BTCUSDT na API pública da Binance, trata os dados em três camadas inspiradas na Medallion Architecture, treina um `HistGradientBoostingRegressor` para prever o fechamento do dia seguinte e expõe tudo por uma API autenticada com rate limit.
 
-Os dados percorrem três camadas inspiradas na **Medallion Architecture**:
-
-- **Raw:** preserva a resposta original em JSON.
-- **Cleaned:** armazena dados tipados e tratados em Parquet.
-- **Processed:** organiza os dados para consulta e os particiona por data.
-
-O processamento e a persistência das camadas podem ser executados de forma assíncrona por um worker Celery, utilizando Redis como broker e backend de resultados.
+Um worker Celery executa o pipeline e o retreino a cada 12 horas (configurável), e o Redis atua como broker, backend de resultados e contador do rate limit.
 
 ## Principais recursos
 
-- Coleta de dados de uma fonte externa configurável.
-- Processamento lazy e colunar com Polars.
-- Armazenamento em JSON e Apache Parquet.
-- Particionamento da camada processada por data.
-- Consulta completa ou filtrada por ano, mês e dia.
-- Tarefas assíncronas com Celery e Redis.
-- Documentação automática com OpenAPI.
-- Logs em inglês no terminal e em arquivo.
-- Execução conteinerizada com Docker Compose.
+- Ingestão dos últimos 1000 candles diários de BTCUSDT, com 3 tentativas em caso de erro HTTP.
+- Camadas **bronze** (JSON), **silver** (Parquet tipado e limpo) e **gold** (Parquet com `before_close` e `target`).
+- Modelo `HistGradientBoostingRegressor`, com split temporal 80/20 e faixa de acerto ajustada automaticamente.
+- Persistência atômica do modelo e da configuração, sem arquivo pela metade.
+- Previsão sob demanda a partir do último candle fechado.
+- Autenticação por `Bearer token` e rate limit por IP e global, ambos no Redis.
+- Agendamento com Celery Beat e `chain` de tarefas (`pipeline` seguido de `retrain`).
+- Execução conteinerizada com Docker Compose e CI no GitHub Actions.
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    Client["Cliente"] -->|"GET /bitcoin/"| Controller["Controller • FastAPI"]
-    Client -->|"GET /bitcoin/status"| Controller
+    Client["Cliente"] -->|"Bearer token"| MW["Middleware<br/>auth + rate limit"]
+    MW --> API["FastAPI"]
+    MW <-->|"contadores"| Redis[("Redis")]
 
-    Controller --> Service["Service • Orquestração"]
-    Service --> Adapter["Adapter • Leitura e escrita"]
-    Service --> Pipeline["Schema/Pipeline • Polars"]
-    Service --> Source["Fonte externa de dados"]
-    Service -. "publica tarefa" .-> Redis["Redis"]
-    Redis -. "entrega tarefa" .-> Worker["Celery Worker"]
-    Worker --> Pipeline
-    Worker --> Adapter
+    API --> Predict["/predict"]
+    API --> Pipeline["/pipeline"]
+    API --> Health["/health"]
 
-    Adapter --> Raw["Raw • JSON"]
-    Raw --> Cleaned["Cleaned • Parquet"]
-    Cleaned --> Processed["Processed • Parquet particionado"]
-    Processed --> Service
+    Beat["Celery Beat"] -->|"a cada 12h"| Redis
+    Redis --> Worker["Celery Worker"]
+
+    Worker --> ETL["ETL"]
+    Pipeline --> ETL
+    Binance["API Binance<br/>BTCUSDT 1d"] --> ETL
+
+    ETL --> Bronze["Bronze<br/>JSON"]
+    Bronze --> Silver["Silver<br/>Parquet"]
+    Silver --> Gold["Gold<br/>Parquet"]
+    Gold --> Train["Treino<br/>HistGradientBoosting"]
+    Train --> Model[("joblib + config.json")]
+    Model --> Predict
 ```
 
-Nenhum endereço da fonte externa é exposto pela API ou por este documento. A integração é definida exclusivamente pela configuração do ambiente.
+### Camadas de dados
 
-### Componentes
+| Camada | Formato | Conteúdo |
+|---|---|---|
+| Bronze | JSON | Resposta original da Binance. |
+| Silver | Parquet | Colunas nomeadas, valores convertidos para `float`, arredondados e sem nulos. |
+| Gold | Parquet | Silver com as colunas `before_close` (fechamento anterior) e `target` (fechamento seguinte). |
 
-| Componente | Responsabilidade |
-|---|---|
-| `scr/CONTROLLER` | Inicializa o FastAPI, define as rotas e encaminha requisições. |
-| `scr/SERVICE` | Decide qual camada ler, executa o pipeline e inicia tarefas Celery. |
-| `scr/SCHEMA` | Reúne operações reutilizáveis sobre `LazyFrame`. |
-| `scr/INFRA` | Carrega configurações e integra a aplicação com a fonte externa e o Redis. |
-| `scr/ADAPTER` | Controla leitura, escrita e particionamento de JSON e Parquet. |
-| `scr/LOGS` | Configura a saída de logs no terminal e em arquivo. |
-
-## Fluxo de uma consulta
-
-1. O cliente chama a rota `GET /bitcoin/`.
-2. O serviço procura primeiro a camada `processed`.
-3. Se necessário, procura as camadas `cleaned` e `raw`.
-4. Quando não há dados locais, o serviço consulta a fonte externa configurada.
-5. O pipeline converte tipos, cria a coluna `Date`, ordena os registros e calcula a variação percentual.
-6. Uma tarefa Celery persiste as camadas ausentes em segundo plano.
-7. A API devolve os registros processados em JSON e, quando aplicável, o identificador da tarefa.
-8. O cliente pode consultar a tarefa pela rota `GET /bitcoin/status`.
+Os arquivos ficam em `data/storage/` e o modelo em `data/model/` (`joblib` e `config.json`).
 
 ## Estrutura do projeto
 
 ```text
-LAKE HOUSE/
-├── scr/
-│   ├── ADAPTER/
-│   │   ├── DATABASE/
-│   │   └── STORAGE/
-│   │       ├── RAW/
-│   │       ├── CLEANED/
-│   │       └── PROCESSED/
-│   ├── CONTROLLER/
-│   ├── INFRA/
-│   │   ├── CONNECT/
-│   │   └── CORE/
-│   ├── LOGS/
-│   ├── SCHEMA/
-│   └── SERVICE/
-├── docker-compose.yaml
-├── dockerfile
-├── requirements.txt
-└── README.md
+LAKE_HOUSE_BITCOIN/
+├── assets/
+│   └── logo.svg
+├── data/
+│   ├── model/              # joblib + config.json
+│   └── storage/            # bronze, silver e gold
+├── script/
+│   ├── background/         # Celery: connect, tasks e schedule
+│   ├── db/                 # Cliente Redis assíncrono
+│   ├── etl/                # bronze, silver, gold e manage
+│   ├── model/              # train, test, retrain e inference
+│   ├── server/             # FastAPI: main, middleware e handles
+│   ├── config.py           # Leitura de variáveis de ambiente
+│   ├── exceptions.py
+│   └── logs.py
+├── tests/
+├── Dockerfile.api
+├── Dockerfile.worker
+├── Dockerfile.beat
+├── compose.yaml
+└── requirements.txt
 ```
 
 ## Tecnologias
 
 | Tecnologia | Uso no projeto |
 |---|---|
-| Python | Linguagem principal. |
-| FastAPI | Rotas HTTP e documentação OpenAPI. |
-| Polars | Limpeza, tipagem, filtros e cálculos. |
-| Apache Parquet | Armazenamento colunar das camadas tratadas. |
-| Celery | Execução das tarefas assíncronas. |
-| Redis | Broker e backend de resultados. |
-| Requests | Comunicação com a fonte externa. |
-| Docker Compose | Orquestração da API, worker e Redis. |
-
-## Pré-requisitos
-
-### Com Docker
-
-- Docker Engine ou Docker Desktop.
-- Docker Compose v2.
-
-### Execução local
-
-- Python 3.14.
-- Redis disponível.
-- Variáveis de ambiente configuradas.
+| Python 3.14 | Linguagem principal. |
+| FastAPI | Rotas HTTP e validação. |
+| Uvicorn | Servidor ASGI da API. |
+| Pydantic | Schema das features do modelo. |
+| Celery | Tarefas assíncronas e agendamento com Beat. |
+| Redis | Broker e backend do Celery, rate limit da API. |
+| Pandas | Transformações das camadas silver e gold. |
+| PyArrow / Apache Parquet | Armazenamento colunar das camadas tratadas. |
+| scikit-learn | `HistGradientBoostingRegressor` para a previsão. |
+| Joblib | Serialização do modelo treinado. |
+| Requests | Coleta dos candles na Binance. |
+| python-dotenv | Carregamento do `.env`. |
+| WatchGuardian | Logs da aplicação. |
+| Docker e Docker Compose | Orquestração de API, worker, beat e Redis. |
+| GitHub Actions | Testes e subida do ambiente no CI. |
 
 ## Configuração
 
-A aplicação utiliza três variáveis:
-
-| Variável | Finalidade |
-|---|---|
-| `BROKER` | Conexão usada pelo broker do Celery. |
-| `BACKEND` | Conexão usada para os resultados do Celery. |
-| `URL` | Fonte externa privada dos dados históricos. |
-
-Configure essas variáveis em `scr/INFRA/CORE/.env` ou diretamente no ambiente. O README não inclui valores ou endereços reais.
+Crie um arquivo `.env` na raiz do projeto:
 
 ```env
-BROKER=<celery-broker>
-BACKEND=<celery-result-backend>
-URL=<external-data-source>
+API_KEY=troque-esta-chave
+REDIS_HOST=redis
 ```
 
-A fonte externa deve retornar registros com a estrutura esperada pelo pipeline:
+| Variável | Obrigatória | Padrão | Descrição |
+|---|---|---|---|
+| `API_KEY` | Sim | — | Token esperado no header `Authorization`. A API não sobe sem ela. |
+| `REDIS_HOST` | Não | `localhost` | Host do Redis. No Compose use `redis`. |
+| `REDIS_PORT` | Não | `6379` | Porta do Redis. |
+| `REDIS_PASSWORD` | Não | — | Senha do Redis. |
+| `RATE_LIMIT` | Não | `100` | Limite de requisições por IP. |
+| `GLOBAL_RATE_LIMIT` | Não | `10000` | Limite global de requisições. |
+| `SCHEDULE` | Não | a cada 12h | Agenda da task `daily`. |
 
-```text
-open_time, open, high, low, close, volume, close_time,
-quote_asset_volume, number_of_trades, taker_buy_base_volume,
-taker_buy_quote_volume, ignore
-```
+> Nunca versione chaves reais. Use valores de teste apenas em desenvolvimento e CI.
 
-> Nunca versione credenciais, tokens ou endereços privados no repositório.
+## Como executar
 
-## Como executar com Docker
-
-Na raiz do projeto, construa a imagem:
+### Com Docker
 
 ```bash
-docker build -t api_lakehouse -f dockerfile .
+docker compose up --build
 ```
 
-Inicie a API, o worker e o Redis:
+A API fica disponível em `http://localhost:8000`.
 
-```bash
-docker compose up -d
-```
+> O `/predict` só funciona depois que existir um modelo treinado. Gere os dados e o modelo executando a task `daily` no worker, ou use a rota `PATCH /pipeline/`.
 
-Verifique os serviços:
-
-```bash
-docker compose ps
-```
-
-Acompanhe os logs:
-
-```bash
-docker compose logs -f
-```
-
-Encerre o ambiente:
-
-```bash
-docker compose down
-```
-
-## Como executar localmente
-
-Crie o ambiente virtual:
+### Localmente
 
 ```bash
 python -m venv .venv
-```
-
-Ative no Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Instale as dependências:
-
-```bash
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Com o Redis iniciado, abra um terminal para o worker:
+Com o Redis rodando, abra três terminais:
 
 ```bash
-python -m celery -A scr.INFRA.manager:app worker --pool=solo --loglevel=info
-```
+# API
+python -m uvicorn script.server.main:app --host 0.0.0.0 --port 8000 --reload
 
-Abra outro terminal para a API:
+# Worker
+python -m celery -A script.background.connect:app worker --loglevel=info
 
-```bash
-python -m uvicorn scr.CONTROLLER.main:app --host 0.0.0.0 --port 8000 --reload
+# Agendador
+python -m celery -A script.background.connect:app beat --loglevel=info
 ```
 
 ## Rotas
 
-O projeto expõe somente as rotas abaixo:
+Todas as rotas exigem o header `Authorization: Bearer <API_KEY>`. Sem ele, a API responde `401`. Ao exceder o rate limit, responde `429`.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/bitcoin/` | Retorna os dados disponíveis e inicia a persistência quando necessário. |
-| `GET` | `/bitcoin/?filter=year&field={year}` | Filtra os registros por ano. |
-| `GET` | `/bitcoin/?filter=month&field={month}` | Filtra os registros por mês. |
-| `GET` | `/bitcoin/?filter=day&field={day}` | Filtra os registros pelo dia do mês. |
-| `GET` | `/bitcoin/status?id={task_id}` | Consulta uma tarefa assíncrona. |
-| `GET` | `/docs` | Abre a documentação Swagger UI. |
-| `GET` | `/redoc` | Abre a documentação ReDoc. |
-| `GET` | `/openapi.json` | Retorna o contrato OpenAPI. |
+| `GET` | `/health/` | Verifica se a API está de pé. Retorna `{"status": true}`. |
+| `GET` | `/predict/` | Retorna a configuração do modelo: `features`, `threshold`, `range`, `retry` e `acerts`. |
+| `POST` | `/predict/` | Busca o último candle fechado na Binance e devolve a previsão com as features usadas. |
+| `POST` | `/pipeline/?layer=gold` | Retorna os dados de uma camada: `bronze`, `silver` ou `gold`. |
+| `PATCH` | `/pipeline/` | Executa o pipeline completo e retorna os dados atualizados. |
 
-### Consulta completa
+### Exemplos
 
-```http
-GET /bitcoin/
+```bash
+curl -H "Authorization: Bearer $API_KEY" http://localhost:8000/health/
+curl -H "Authorization: Bearer $API_KEY" http://localhost:8000/predict/
+curl -X POST -H "Authorization: Bearer $API_KEY" http://localhost:8000/predict/
 ```
 
-### Consultas filtradas
-
-```http
-GET /bitcoin/?filter=year&field=2025
-GET /bitcoin/?filter=month&field=6
-GET /bitcoin/?filter=day&field=15
-```
-
-Os parâmetros aceitos são:
-
-| Parâmetro | Valores | Descrição |
-|---|---|---|
-| `filter` | `year`, `month`, `day` | Define qual parte da data será comparada. |
-| `field` | Número correspondente | Informa o ano, mês ou dia procurado. |
-
-### Consulta de tarefa
-
-Use o `task_id` retornado pela consulta:
-
-```http
-GET /bitcoin/status?id={task_id}
-```
-
-### Estrutura geral da resposta
+Resposta de `POST /predict/`:
 
 ```json
 {
-  "task_id": "task-identifier",
-  "data": [
-    {
-      "Date": "2025-01-01",
-      "open": 93425.1,
-      "high": 94910.2,
-      "low": 92700.0,
-      "close": 94419.5,
-      "percent": 1.06
-    }
-  ]
+  "predict": 94419.5,
+  "features": {
+    "open_time": 1735689600000.0,
+    "open": 93425.1,
+    "high": 94910.2,
+    "low": 92700.0,
+    "close": 94419.5,
+    "volume": 18234.5,
+    "close_time": 1735775999999.0,
+    "before_close": 93420.3
+  }
 }
 ```
 
-## Logs
+## Tarefas Celery
 
-Os logs são exibidos em inglês no terminal e gravados em:
+| Task | Descrição |
+|---|---|
+| `pipeline` | Coleta os dados e atualiza as camadas bronze, silver e gold. |
+| `retrain` | Retreina o modelo com treino e teste juntos e salva `joblib` e `config.json`. |
+| `daily` | Encadeia `pipeline` e `retrain`. Roda a cada 12 horas por padrão. |
 
-```text
-LOGS/app.log
+## Modelo
+
+- **Algoritmo:** `HistGradientBoostingRegressor` (`learning_rate=0.1`, `max_iter=200`, `max_depth=3`, `max_leaf_nodes=8`, `min_samples_leaf=50`).
+- **Alvo:** preço de fechamento do dia seguinte (`target`).
+- **Split:** 80% treino e 20% teste, em ordem temporal.
+- **Faixa de acerto:** começa em 1% e sobe 1 ponto percentual até que pelo menos 40% das previsões de teste caiam dentro da faixa. O valor final é salvo em `config.json`.
+
+## Testes e CI
+
+```bash
+python -m tests.bronze
+python -m tests.silver
+python -m tests.gold
+python -m tests.manage_data
+python -m tests.manage_data_silver
+python -m tests.redis
+python -m tests.api     # exige a API em execução e API_KEY definida
 ```
 
-Exemplo:
-
-```text
-2026-07-04 12:00:00 | INFO | scr.SERVICE.pipeline | Running the cleaned-layer transformation pipeline...
-```
-
-As mensagens de integração não exibem a fonte externa, o endereço do broker ou o endereço do backend.
-
-## Persistência
-
-| Camada | Formato | Conteúdo |
-|---|---|---|
-| `RAW` | JSON | Resposta original da fonte externa. |
-| `CLEANED` | Parquet | Dados convertidos e tratados. |
-| `PROCESSED` | Parquet | Dados preparados para consulta e particionados por `Date`. |
-
-Para produção, recomenda-se compartilhar o armazenamento entre API e worker por meio de volume ou armazenamento de objetos compatível com S3.
+O workflow em `.github/workflows/app.yaml` roda em push e pull request nas branches `main` e `develop`: sobe um Redis, instala as dependências, executa os testes, cria um `.env` de teste, sobe o Docker Compose e testa a API.
 
 ## Próximas melhorias
 
-- [ ] Adicionar testes unitários e de integração.
-- [ ] Validar os parâmetros com modelos Pydantic.
-- [ ] Adicionar timeout e retry à coleta externa.
-- [ ] Compartilhar o armazenamento entre API e worker.
-- [ ] Retornar um objeto serializável no endpoint de status.
-- [ ] Adicionar health checks para API, worker e Redis.
-- [ ] Automatizar lint, testes e build com CI/CD.
+- [ ] Compartilhar `data/` entre API e worker com volume bem definido.
+- [ ] Gerar o primeiro modelo automaticamente ao subir o ambiente.
+- [ ] Mover o treino para fora da requisição HTTP.
+- [ ] Alinhar a versão do Python entre CI (3.11) e container (3.14).
+- [ ] Métricas e monitoramento do worker.
 
 ---
 
 <p align="center">
-  Construído com Python, FastAPI, Polars, Celery e Redis.
+  Construído com Python, FastAPI, Celery, Redis e scikit-learn.
 </p>
