@@ -4,6 +4,7 @@ import pandas as pd
 import joblib
 from script.exceptions import TrainModelError
 import json
+import os
 
 class TrainModel(Test): 
 
@@ -57,9 +58,14 @@ class TrainModel(Test):
             "features": list(self.x_train.columns)
         }
 
-        with open(path, "w", encoding="utf-8") as file:
+        tmp = path.with_name(path.name + ".tmp")
+
+        with open(tmp, "w", encoding="utf-8") as file:
 
             json.dump(data, file, ensure_ascii=False, indent=1)
+
+        #Troca atômica, quem lê nunca pega o arquivo pela metade
+        os.replace(tmp, path)
 
         logger.success("Config saved successfully")
 
@@ -70,7 +76,12 @@ class TrainModel(Test):
 
         path = self.path_model / "joblib"
 
-        joblib.dump(self.model, path)
+        tmp = path.with_name(path.name + ".tmp")
+
+        joblib.dump(self.model, tmp)
+
+        #Troca atômica, quem lê nunca pega o arquivo pela metade
+        os.replace(tmp, path)
 
         logger.success("Model saved successfully")
 

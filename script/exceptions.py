@@ -11,3 +11,6 @@ class RedisConnectError(Exception):
 
 class RedisManageError(Exception):
     pass
+
+class EnvNotFoundError(Exception):
+    pass

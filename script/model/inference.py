@@ -4,7 +4,9 @@ from script.logs import logger
 import joblib
 import pandas as pd
 from pydantic import BaseModel, ValidationError
+from .retrain import TrainModel
 import json
+import os
 #Schema das features do modelo, todas opcionais
 class FeaturesSchema(BaseModel):
 
@@ -24,7 +26,8 @@ class InferenceModel:
 
         self.BASE_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "model"
         self._load_model_()
-        self._load_model_()
+        self._load_config_()
+
 
     #Carrega o modelo
     def _load_model_(self) -> None:
@@ -32,6 +35,12 @@ class InferenceModel:
         logger.info("Loading model...")
 
         path = self.BASE_DIR / "joblib"
+
+        if not os.path.exists(path):
+            
+            logger.warning("Model not found, training a new one...")
+
+            TrainModel()
 
         self.model = joblib.load(path)
 

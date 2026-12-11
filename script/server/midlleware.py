@@ -6,7 +6,8 @@ from script.db.manage import RedisManage
 from script.config import Settings
 class MIdlleware(BaseHTTPMiddleware):
 
-    def __init__(self,api_key:str, db:RedisManage, app, rate_limit:int=100, global_rate_limit:int=10000, dispatch = None):
+    def __init__(self,app, api_key:str, db:RedisManage, rate_limit:int=100, 
+                 global_rate_limit:int=10000, dispatch = None):
 
         super().__init__(app, dispatch)
         self.db = db 
@@ -17,7 +18,7 @@ class MIdlleware(BaseHTTPMiddleware):
 
 
     #Confere se o usuario ta permitido
-    def _valid_(self, request:Request) -> JSONResponse|None:
+    async def _valid_(self, request:Request) -> JSONResponse|None:
 
         content = None
 

@@ -13,7 +13,7 @@ class Settings:
         self.envs = {}
 
     #Carrega o .env se exisitir
-    def _load_env(self) -> None:
+    def _load_env_(self) -> None:
 
         path = self.BASE_DIR / ".env"
 
