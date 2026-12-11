@@ -8,7 +8,7 @@ from script.logs import logger
 
 router_predict = APIRouter(prefix="/predict", tags=["predict"])
 
-URL = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=3"
+URL = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=3"
 
 #Pega os dois ultimos candles fechados (anteontem e ontem)
 def _get_yesterday() -> dict:

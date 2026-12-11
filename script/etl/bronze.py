@@ -12,7 +12,7 @@ class Bronze(File):
 
     def __init__(self)->None:
 
-        self.URL = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"
+        self.URL = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"
         super().__init__()
         self.concat = False
 

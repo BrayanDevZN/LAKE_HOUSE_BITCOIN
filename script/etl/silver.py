@@ -18,9 +18,11 @@ class Silver(Bronze):
 
         for collumn in self.df.columns:
 
-            if self.df[collumn].dtype != "float64":
+            if self.df[collumn].dtype != "float64" and not "datetime" in str(self.df[collumn].dtype):
                 self.df[collumn] = self.df[collumn].astype(float)
                 logger.info(f"Converted to int collumn {collumn}")
+
+            
 
             
 
