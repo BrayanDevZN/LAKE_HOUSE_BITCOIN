@@ -51,7 +51,7 @@ jobs:
 
             - name: run docker
               run: |
-                docker-compose up -d
+                docker compose up -d --build
                 sleep 10
 
             - name: test api
